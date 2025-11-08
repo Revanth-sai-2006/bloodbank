@@ -1,0 +1,29 @@
+# ===========================
+# Step 1: Build stage (React)
+# ===========================
+FROM node:18 AS build-stage
+WORKDIR /app
+
+# Install git to allow repo cloning
+RUN apt-get update && apt-get install -y git
+
+# Clone your frontend repository
+RUN git clone https://github.com/veeru2005/docker-compose-frontend-skill11.git .
+
+# Install dependencies and build
+RUN npm install
+RUN npm run build
+
+# ===========================
+# Step 2: Runtime stage (Tomcat)
+# ===========================
+FROM tomcat:9-jdk17
+RUN rm -rf /usr/local/tomcat/webapps/*
+
+# Copy React build output into Tomcat (change folder name to "bloodbank")
+COPY --from=build-stage /app/dist /usr/local/tomcat/webapps/bloodbank
+
+# Expose port 8080 (keep consistent with Kubernetes)
+EXPOSE 8080
+
+CMD ["catalina.sh", "run"]
